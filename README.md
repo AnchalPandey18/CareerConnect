@@ -1,28 +1,47 @@
-# MERN Job Portal
+# 💼 MERN Job Portal
 
-A full-stack Job Portal application built using the MERN stack where recruiters can post jobs and students can apply for them.
+A full-stack Job Portal web application built using the **MERN Stack**. It allows recruiters to post job opportunities and students to search and apply for jobs through a secure and user-friendly interface.
 
-## Features
+---
 
-- User Authentication (JWT)
-- Student & Recruiter Roles
-- Recruiter Dashboard
-- Create, Update & Delete Jobs
-- Apply for Jobs
-- Company Management
-- Profile Management
+## 🚀 Features
+
+### 👨‍🎓 Student
+- Register and Login
+- Secure JWT Authentication
+- Browse Available Jobs
+- Search Jobs
+- Apply to Jobs
+- Update Profile
+- Upload Profile Photo
+- View Applied Jobs
+
+### 🏢 Recruiter
+- Register and Login
+- Create Company
+- Update Company Details
+- Post New Jobs
+- Edit/Delete Jobs
+- View Applicants
+- Manage Job Listings
+
+### 🔐 Authentication & Security
+- JWT Authentication
 - Protected Routes
-- Image Upload using Cloudinary
-- Responsive UI
+- Password Hashing using bcrypt
+- HTTP-only Cookies
+- Role-Based Authorization
 
-## Tech Stack
+---
+
+## 🛠 Tech Stack
 
 ### Frontend
 - React.js
 - Vite
 - Tailwind CSS
 - Redux Toolkit
-- React Router
+- React Router DOM
 - Axios
 - Shadcn UI
 
@@ -31,32 +50,53 @@ A full-stack Job Portal application built using the MERN stack where recruiters 
 - Express.js
 - MongoDB Atlas
 - Mongoose
-- JWT Authentication
-- Bcrypt
-- Cookie Parser
+- JWT
+- bcrypt.js
 - Multer
 - Cloudinary
+- Cookie Parser
+- CORS
 
-## Folder Structure
+---
+
+## 📂 Project Structure
 
 ```
-mern-job-portal/
+mern-job-portal
 │
-├── frontend/
-├── backend/
+├── frontend
+│   ├── src
+│   ├── public
+│   └── package.json
+│
+├── backend
+│   ├── controllers
+│   ├── middlewares
+│   ├── models
+│   ├── routes
+│   ├── utils
+│   └── package.json
+│
 └── README.md
 ```
 
-## Installation
+---
 
-### Clone the repository
+## ⚙️ Installation
+
+### Clone Repository
 
 ```bash
-git clone https://github.com/YourUsername/mern-job-portal.git
+git clone https://github.com/AnchalPandey18/mern-job-portal.git
+```
+
+```bash
 cd mern-job-portal
 ```
 
-### Backend
+---
+
+### Backend Setup
 
 ```bash
 cd backend
@@ -64,7 +104,9 @@ npm install
 npm run dev
 ```
 
-### Frontend
+---
+
+### Frontend Setup
 
 ```bash
 cd frontend
@@ -72,17 +114,19 @@ npm install
 npm run dev
 ```
 
-## Environment Variables
+---
 
-Create a `.env` file inside the backend folder.
+## 🔑 Environment Variables
 
-```
-PORT=
-MONGO_URI=
-SECRET_KEY=
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-```
+Create a `.env` file inside the **backend** folder.
 
-Never commit your `.env` file.
+
+## 📈 Future Improvements
+
+- Email Verification
+- Forgot Password
+- Resume Upload
+- Notifications
+- Saved Jobs
+- Admin Dashboard
+
