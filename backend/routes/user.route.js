@@ -1,14 +1,22 @@
 import express from "express";
-import { login, logout, register, updateProfile } from "../controllers/user.controller.js";
+import {
+    getMe,
+    getResume,
+    login,
+    logout,
+    register,
+    updateProfile,
+} from "../controllers/user.controller.js";
 import isAuthenticated from "../middlewares/isAuthenticated.js";
-import { singleUpload } from "../middlewares/mutler.js";
- 
+import { uploadImage, uploadResume } from "../middlewares/multer.js";
+
 const router = express.Router();
 
-router.route("/register").post(singleUpload,register);
-router.route("/login").post(login);
-router.route("/logout").get(logout);
-router.route("/profile/update").post(isAuthenticated,singleUpload,updateProfile);
+router.post("/register", uploadImage, register);
+router.post("/login", login);
+router.get("/logout", logout);
+router.get("/me", isAuthenticated, getMe);
+router.post("/profile/update", isAuthenticated, uploadResume, updateProfile);
+router.get("/resume/:userId", isAuthenticated, getResume);
 
 export default router;
-

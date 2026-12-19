@@ -1,37 +1,50 @@
-import React, { useEffect } from 'react'
-import Navbar from '../shared/Navbar'
-import ApplicantsTable from './ApplicantsTable'
-import axios from 'axios';
-import { APPLICATION_API_END_POINT } from '@/utils/constant';
-import { useParams } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import { setAllApplicants } from '@/redux/applicationSlice';
+import { useCallback, useEffect, useState } from "react";
+import Navbar from "../shared/Navbar";
+import ApplicantsTable from "./ApplicantsTable";
+import api from "@/lib/api";
+import { useParams } from "react-router-dom";
+import { toast } from "sonner";
 
 const Applicants = () => {
-    const params = useParams();
-    const dispatch = useDispatch();
-    const {applicants} = useSelector(store=>store.application);
+    const { id } = useParams();
+    const [jobWithApplicants, setJobWithApplicants] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    const fetchAllApplicants = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await api.get(`/application/${id}/applicants`);
+            if (res.data?.success) {
+                setJobWithApplicants(res.data.job);
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message || "Failed to load applicants");
+        } finally {
+            setLoading(false);
+        }
+    }, [id]);
 
     useEffect(() => {
-        const fetchAllApplicants = async () => {
-            try {
-                const res = await axios.get(`${APPLICATION_API_END_POINT}/${params.id}/applicants`, { withCredentials: true });
-                dispatch(setAllApplicants(res.data.job));
-            } catch (error) {
-                console.log(error);
-            }
-        }
         fetchAllApplicants();
-    }, []);
+    }, [fetchAllApplicants]);
+
+    const applications = jobWithApplicants?.applications || [];
+
     return (
-        <div>
+        <div className="min-h-screen bg-background">
             <Navbar />
-            <div className='max-w-7xl mx-auto'>
-                <h1 className='font-bold text-xl my-5'>Applicants {applicants?.applications?.length}</h1>
-                <ApplicantsTable />
+            <div className="max-w-7xl mx-auto px-4">
+                <h1 className="font-bold text-xl my-5">
+                    Applicants ({applications.length})
+                </h1>
+                <ApplicantsTable
+                    applications={applications}
+                    loading={loading}
+                    onUpdated={fetchAllApplicants}
+                />
             </div>
         </div>
-    )
-}
+    );
+};
 
-export default Applicants
+export default Applicants;

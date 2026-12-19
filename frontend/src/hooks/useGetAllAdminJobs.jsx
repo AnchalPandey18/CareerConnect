@@ -1,27 +1,29 @@
-import { setAllAdminJobs } from '@/redux/jobSlice'
-import { JOB_API_END_POINT } from '@/utils/constant'
-import axios from 'axios'
-import { useEffect } from 'react'
-import { useDispatch } from 'react-redux'
+import { useCallback, useEffect, useState } from "react";
+import api from "@/lib/api";
 
 const useGetAllAdminJobs = () => {
-    const dispatch = useDispatch();
-    useEffect(() => {
-        const fetchAllAdminJobs = async () => {
-            try {
-                const res = await axios.get(
-                    `${JOB_API_END_POINT}/getadminjobs`,
-                    { withCredentials: true, timeout: 5000 }
-                );
-                if (res.data.success) {
-                    dispatch(setAllAdminJobs(res.data.jobs));
-                }
-            } catch {
-                // Backend not running — fail silently
-            }
-        }
-        fetchAllAdminJobs();
-    }, [])
-}
+    const [adminJobs, setAdminJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-export default useGetAllAdminJobs
+    const fetchAllAdminJobs = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await api.get("/job/getadminjobs");
+            if (res.data?.success) {
+                setAdminJobs(res.data.jobs || []);
+            }
+        } catch (err) {
+            console.error("Failed to fetch recruiter jobs:", err);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchAllAdminJobs();
+    }, [fetchAllAdminJobs]);
+
+    return { adminJobs, setAdminJobs, loading, refetch: fetchAllAdminJobs };
+};
+
+export default useGetAllAdminJobs;

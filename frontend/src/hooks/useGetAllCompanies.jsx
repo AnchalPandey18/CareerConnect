@@ -1,27 +1,29 @@
-import { setCompanies } from '@/redux/companySlice'
-import { COMPANY_API_END_POINT } from '@/utils/constant'
-import axios from 'axios'
-import { useEffect } from 'react'
-import { useDispatch } from 'react-redux'
+import { useCallback, useEffect, useState } from "react";
+import api from "@/lib/api";
 
 const useGetAllCompanies = () => {
-    const dispatch = useDispatch();
-    useEffect(() => {
-        const fetchCompanies = async () => {
-            try {
-                const res = await axios.get(
-                    `${COMPANY_API_END_POINT}/get`,
-                    { withCredentials: true, timeout: 5000 }
-                );
-                if (res.data.success) {
-                    dispatch(setCompanies(res.data.companies));
-                }
-            } catch {
-                // Backend not running — fail silently
-            }
-        }
-        fetchCompanies();
-    }, [])
-}
+    const [companies, setCompanies] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-export default useGetAllCompanies
+    const fetchCompanies = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await api.get("/company/get");
+            if (res.data?.success) {
+                setCompanies(res.data.companies || []);
+            }
+        } catch (err) {
+            console.error("Failed to fetch companies:", err);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchCompanies();
+    }, [fetchCompanies]);
+
+    return { companies, setCompanies, loading, refetch: fetchCompanies };
+};
+
+export default useGetAllCompanies;

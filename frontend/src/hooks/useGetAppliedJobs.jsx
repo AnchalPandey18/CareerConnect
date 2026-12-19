@@ -1,27 +1,29 @@
-import { setAllAppliedJobs } from "@/redux/jobSlice";
-import { APPLICATION_API_END_POINT } from "@/utils/constant";
-import axios from "axios"
-import { useEffect } from "react"
-import { useDispatch } from "react-redux"
+import { useCallback, useEffect, useState } from "react";
+import api from "@/lib/api";
 
 const useGetAppliedJobs = () => {
-    const dispatch = useDispatch();
+    const [appliedJobs, setAppliedJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    const fetchAppliedJobs = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await api.get("/application/get");
+            if (res.data?.success) {
+                setAppliedJobs(res.data.application || []);
+            }
+        } catch (err) {
+            console.error("Failed to fetch applied jobs:", err);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
-        const fetchAppliedJobs = async () => {
-            try {
-                const res = await axios.get(
-                    `${APPLICATION_API_END_POINT}/get`,
-                    { withCredentials: true, timeout: 5000 }
-                );
-                if (res.data.success) {
-                    dispatch(setAllAppliedJobs(res.data.application));
-                }
-            } catch {
-                // Backend not running — fail silently
-            }
-        }
         fetchAppliedJobs();
-    }, []);
+    }, [fetchAppliedJobs]);
+
+    return { appliedJobs, setAppliedJobs, loading, refetch: fetchAppliedJobs };
 };
+
 export default useGetAppliedJobs;

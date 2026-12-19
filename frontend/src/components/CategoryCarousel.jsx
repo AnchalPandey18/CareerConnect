@@ -1,10 +1,9 @@
-import React from 'react';
+import { Code2, Server, BarChart3, Palette, Layers, Cloud, PenTool } from 'lucide-react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
-import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { setSearchedQuery } from '@/redux/jobSlice';
 import { motion } from 'framer-motion';
 
+const icons = [Code2, Server, BarChart3, Palette, Layers, Cloud, PenTool];
 const category = [
     "Frontend Developer",
     "Backend Developer",
@@ -15,49 +14,48 @@ const category = [
     "UI/UX Designer",
 ]
 
+const RoleIcon = ({ icon: Icon }) => <Icon className="text-teal-700 dark:text-teal-300" />;
+
 const CategoryCarousel = () => {
-    const dispatch = useDispatch();
     const navigate = useNavigate();
     const searchJobHandler = (query) => {
-        dispatch(setSearchedQuery(query));
-        navigate("/browse");
+        navigate(`/browse?keyword=${encodeURIComponent(query)}`);
     }
 
     return (
-        <section className='py-20 bg-background'>
-            <div className='max-w-4xl mx-auto px-4'>
+        <section className='py-12 bg-card border-b'>
+            <div className='max-w-6xl mx-auto px-14'>
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5 }}
-                    className='text-center mb-10'
+                    className='text-center mb-6'
                 >
-                    <span className='text-sm font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-widest'>
-                        Explore By Category
-                    </span>
+                    
                     <h2 className='text-3xl font-bold mt-2 text-foreground'>
                         Browse Popular Roles
                     </h2>
                 </motion.div>
 
                 <Carousel className="w-full">
-                    <CarouselContent className="-ml-2">
+                    <CarouselContent className="-ml-2 py-2">
                         {category.map((cat, index) => (
-                            <CarouselItem key={index} className="md:basis-1/3 lg:basis-1/4 pl-2">
+                            <CarouselItem key={index} className="sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-2">
                                 <motion.button
-                                    whileHover={{ scale: 1.05, y: -3 }}
+                                    whileHover={{ y: -2 }}
                                     whileTap={{ scale: 0.97 }}
                                     onClick={() => searchJobHandler(cat)}
-                                    className='w-full py-3 px-5 rounded-full text-sm font-semibold border-2 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 hover:bg-[#6A38C2] hover:text-white hover:border-[#6A38C2] dark:hover:bg-violet-600 dark:hover:border-violet-600 transition-all duration-300 shadow-sm hover:shadow-lg hover:shadow-purple-500/25'
+                                    className='w-full h-full flex flex-col items-center gap-3 py-5 px-2 rounded-xl text-sm font-semibold border bg-background hover:border-teal-500 hover:shadow-md transition-colors'
                                 >
+                                    <RoleIcon icon={icons[index]} />
                                     {cat}
                                 </motion.button>
                             </CarouselItem>
                         ))}
                     </CarouselContent>
-                    <CarouselPrevious className='border-purple-200 dark:border-purple-800 hover:bg-[#6A38C2] hover:text-white hover:border-[#6A38C2] transition-all' />
-                    <CarouselNext className='border-purple-200 dark:border-purple-800 hover:bg-[#6A38C2] hover:text-white hover:border-[#6A38C2] transition-all' />
+                    <CarouselPrevious className='border-teal-200 dark:border-teal-800 hover:bg-[#087970] hover:text-white hover:border-[#087970] transition-all' />
+                    <CarouselNext className='border-teal-200 dark:border-teal-800 hover:bg-[#087970] hover:text-white hover:border-[#087970] transition-all' />
                 </Carousel>
             </div>
         </section>

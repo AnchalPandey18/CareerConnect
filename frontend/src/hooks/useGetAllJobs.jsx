@@ -1,29 +1,52 @@
-import { setAllJobs } from '@/redux/jobSlice'
-import { JOB_API_END_POINT } from '@/utils/constant'
-import axios from 'axios'
-import { useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useCallback, useEffect, useState } from "react";
+import api from "@/lib/api";
 
-const useGetAllJobs = () => {
-    const dispatch = useDispatch();
-    const { searchedQuery } = useSelector(store => store.job);
-    useEffect(() => {
-        const fetchAllJobs = async () => {
-            try {
-                const res = await axios.get(
-                    `${JOB_API_END_POINT}/get?keyword=${searchedQuery}`,
-                    { withCredentials: true, timeout: 5000 }
-                );
-                if (res.data.success && res.data.jobs?.length > 0) {
-                    // Only replace mock data if real jobs come from API
-                    dispatch(setAllJobs(res.data.jobs));
-                }
-            } catch {
-                // Backend not running — silently keep mock jobs, no error toast
+const useGetAllJobs = (filters = {}) => {
+    const [jobs, setJobs] = useState([]);
+    const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 12, totalPages: 1 });
+    const [loading, setLoading] = useState(true);
+
+    const {
+        keyword = "",
+        location = "",
+        jobType = "",
+        minSalary = "",
+        maxSalary = "",
+        experience = "",
+        page = 1,
+        limit = 12,
+    } = filters;
+
+    const fetchJobs = useCallback(async () => {
+        try {
+            setLoading(true);
+            const params = new URLSearchParams();
+            if (keyword) params.set("keyword", keyword);
+            if (location) params.set("location", location);
+            if (jobType) params.set("jobType", jobType);
+            if (minSalary !== "") params.set("minSalary", minSalary);
+            if (maxSalary !== "") params.set("maxSalary", maxSalary);
+            if (experience !== "") params.set("experience", experience);
+            params.set("page", String(page));
+            params.set("limit", String(limit));
+
+            const res = await api.get(`/job/get?${params.toString()}`);
+            if (res.data?.success) {
+                setJobs(res.data.jobs || []);
+                if (res.data.pagination) setPagination(res.data.pagination);
             }
+        } catch (err) {
+            console.error("Failed to fetch jobs:", err);
+        } finally {
+            setLoading(false);
         }
-        fetchAllJobs();
-    }, [searchedQuery])
-}
+    }, [keyword, location, jobType, minSalary, maxSalary, experience, page, limit]);
 
-export default useGetAllJobs
+    useEffect(() => {
+        fetchJobs();
+    }, [fetchJobs]);
+
+    return { jobs, setJobs, pagination, loading, refetch: fetchJobs };
+};
+
+export default useGetAllJobs;
