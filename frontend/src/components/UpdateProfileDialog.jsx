@@ -1,156 +1,176 @@
-import React, { useState } from 'react'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
-import { Label } from './ui/label'
-import { Input } from './ui/input'
-import { Button } from './ui/button'
-import { Loader2 } from 'lucide-react'
-import { useDispatch, useSelector } from 'react-redux'
-import axios from 'axios'
-import { USER_API_END_POINT } from '@/utils/constant'
-import { setUser } from '@/redux/authSlice'
-import { toast } from 'sonner'
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Label } from "./ui/label";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
+import { toast } from "sonner";
+import {
+    ALLOWED_RESUME_TYPES,
+    validateFile,
+    validateProfileForm,
+} from "@/lib/validation";
+import { handleApiError } from "@/lib/errorHandler";
 
 const UpdateProfileDialog = ({ open, setOpen }) => {
     const [loading, setLoading] = useState(false);
-    const { user } = useSelector(store => store.auth);
+    const [errors, setErrors] = useState({});
+    const { user, setUser } = useAuth();
 
     const [input, setInput] = useState({
-        fullname: user?.fullname || "",
-        email: user?.email || "",
-        phoneNumber: user?.phoneNumber || "",
-        bio: user?.profile?.bio || "",
-        skills: user?.profile?.skills?.map(skill => skill) || "",
-        file: user?.profile?.resume || ""
+        fullname: "",
+        email: "",
+        phoneNumber: "",
+        bio: "",
+        skills: "",
+        file: null,
     });
-    const dispatch = useDispatch();
+
+    useEffect(() => {
+        if (user) {
+            setInput({
+                fullname: user.fullname || "",
+                email: user.email || "",
+                phoneNumber: user.phoneNumber || "",
+                bio: user.profile?.bio || "",
+                skills: (user.profile?.skills || []).join(", "),
+                file: null,
+            });
+            setErrors({});
+        }
+    }, [user, open]);
 
     const changeEventHandler = (e) => {
-        setInput({ ...input, [e.target.name]: e.target.value });
-    }
+        const { name, value } = e.target;
+        setInput((prev) => ({ ...prev, [name]: value }));
+        if (errors[name]) {
+            setErrors((prev) => ({ ...prev, [name]: "" }));
+        }
+    };
 
     const fileChangeHandler = (e) => {
-        const file = e.target.files?.[0];
-        setInput({ ...input, file })
-    }
+        const file = e.target.files?.[0] || null;
+        if (!file) {
+            setInput((prev) => ({ ...prev, file: null }));
+            setErrors((prev) => ({ ...prev, file: "" }));
+            return;
+        }
+        const fileError = validateFile(file, {
+            allowedTypes: ALLOWED_RESUME_TYPES,
+            typeErrorMessage: "Only PDF files are allowed for resumes.",
+        });
+        if (fileError) {
+            setInput((prev) => ({ ...prev, file: null }));
+            setErrors((prev) => ({ ...prev, file: fileError }));
+            e.target.value = "";
+            return;
+        }
+        setInput((prev) => ({ ...prev, file }));
+        setErrors((prev) => ({ ...prev, file: "" }));
+    };
 
     const submitHandler = async (e) => {
         e.preventDefault();
+        const validationErrors = validateProfileForm(input);
+        if (Object.keys(validationErrors).length > 0) {
+            setErrors(validationErrors);
+            toast.error("Please fix the highlighted errors.");
+            return;
+        }
+
         const formData = new FormData();
-        formData.append("fullname", input.fullname);
-        formData.append("email", input.email);
-        formData.append("phoneNumber", input.phoneNumber);
+        formData.append("fullname", input.fullname.trim());
+        formData.append("email", input.email.trim());
+        formData.append("phoneNumber", input.phoneNumber.trim());
         formData.append("bio", input.bio);
         formData.append("skills", input.skills);
-        if (input.file) {
+        if (input.file instanceof File) {
             formData.append("file", input.file);
         }
+
         try {
             setLoading(true);
-            const res = await axios.post(`${USER_API_END_POINT}/profile/update`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data'
-                },
-                withCredentials: true
+            setErrors({});
+            const res = await api.post("/user/profile/update", formData, {
+                headers: { "Content-Type": "multipart/form-data" },
             });
-            if (res.data.success) {
-                dispatch(setUser(res.data.user));
+            if (res.data?.success) {
+                setUser(res.data.user);
                 toast.success(res.data.message);
+                setOpen(false);
             }
         } catch (error) {
-            console.log(error);
-            toast.error(error.response.data.message);
-        } finally{
+            handleApiError(error, setErrors, "Failed to update profile.");
+        } finally {
             setLoading(false);
         }
-        setOpen(false);
-        console.log(input);
-    }
-
-
+    };
 
     return (
-        <div>
-            <Dialog open={open}>
-                <DialogContent className="sm:max-w-[425px]" onInteractOutside={() => setOpen(false)}>
-                    <DialogHeader>
-                        <DialogTitle>Update Profile</DialogTitle>
-                    </DialogHeader>
-                    <form onSubmit={submitHandler}>
-                        <div className='grid gap-4 py-4'>
-                            <div className='grid grid-cols-4 items-center gap-4'>
-                                <Label htmlFor="name" className="text-right">Name</Label>
-                                <Input
-                                    id="name"
-                                    name="name"
-                                    type="text"
-                                    value={input.fullname}
-                                    onChange={changeEventHandler}
-                                    className="col-span-3"
-                                />
-                            </div>
-                            <div className='grid grid-cols-4 items-center gap-4'>
-                                <Label htmlFor="email" className="text-right">Email</Label>
-                                <Input
-                                    id="email"
-                                    name="email"
-                                    type="email"
-                                    value={input.email}
-                                    onChange={changeEventHandler}
-                                    className="col-span-3"
-                                />
-                            </div>
-                            <div className='grid grid-cols-4 items-center gap-4'>
-                                <Label htmlFor="number" className="text-right">Number</Label>
-                                <Input
-                                    id="number"
-                                    name="number"
-                                    value={input.phoneNumber}
-                                    onChange={changeEventHandler}
-                                    className="col-span-3"
-                                />
-                            </div>
-                            <div className='grid grid-cols-4 items-center gap-4'>
-                                <Label htmlFor="bio" className="text-right">Bio</Label>
-                                <Input
-                                    id="bio"
-                                    name="bio"
-                                    value={input.bio}
-                                    onChange={changeEventHandler}
-                                    className="col-span-3"
-                                />
-                            </div>
-                            <div className='grid grid-cols-4 items-center gap-4'>
-                                <Label htmlFor="skills" className="text-right">Skills</Label>
-                                <Input
-                                    id="skills"
-                                    name="skills"
-                                    value={input.skills}
-                                    onChange={changeEventHandler}
-                                    className="col-span-3"
-                                />
-                            </div>
-                            <div className='grid grid-cols-4 items-center gap-4'>
-                                <Label htmlFor="file" className="text-right">Resume</Label>
-                                <Input
-                                    id="file"
-                                    name="file"
-                                    type="file"
-                                    accept="application/pdf"
-                                    onChange={fileChangeHandler}
-                                    className="col-span-3"
-                                />
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent className="sm:max-w-[440px]">
+                <DialogHeader>
+                    <DialogTitle>Update Profile</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={submitHandler} noValidate>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-start gap-4">
+                            <Label htmlFor="fullname" className="text-right pt-2.5">Name</Label>
+                            <div className="col-span-3">
+                                <Input id="fullname" name="fullname" value={input.fullname} onChange={changeEventHandler} className={errors.fullname ? "border-red-500" : ""} />
+                                {errors.fullname && <p className="text-xs text-red-500 mt-1">{errors.fullname}</p>}
                             </div>
                         </div>
-                        <DialogFooter>
-                            {
-                                loading ? <Button className="w-full my-4"> <Loader2 className='mr-2 h-4 w-4 animate-spin' /> Please wait </Button> : <Button type="submit" className="w-full my-4">Update</Button>
-                            }
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-        </div>
-    )
-}
+                        <div className="grid grid-cols-4 items-start gap-4">
+                            <Label htmlFor="email" className="text-right pt-2.5">Email</Label>
+                            <div className="col-span-3">
+                                <Input id="email" name="email" type="email" value={input.email} onChange={changeEventHandler} className={errors.email ? "border-red-500" : ""} />
+                                {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-4 items-start gap-4">
+                            <Label htmlFor="phoneNumber" className="text-right pt-2.5">Number</Label>
+                            <div className="col-span-3">
+                                <Input id="phoneNumber" name="phoneNumber" value={input.phoneNumber} onChange={changeEventHandler} className={errors.phoneNumber ? "border-red-500" : ""} />
+                                {errors.phoneNumber && <p className="text-xs text-red-500 mt-1">{errors.phoneNumber}</p>}
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-4 items-start gap-4">
+                            <Label htmlFor="bio" className="text-right pt-2.5">Bio</Label>
+                            <div className="col-span-3">
+                                <Input id="bio" name="bio" value={input.bio} onChange={changeEventHandler} className={errors.bio ? "border-red-500" : ""} />
+                                {errors.bio && <p className="text-xs text-red-500 mt-1">{errors.bio}</p>}
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="skills" className="text-right">Skills</Label>
+                            <Input id="skills" name="skills" placeholder="React.js, Node.js, SQL" value={input.skills} onChange={changeEventHandler} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-start gap-4">
+                            <Label htmlFor="file" className="text-right pt-2.5">Resume (PDF)</Label>
+                            <div className="col-span-3">
+                                <Input id="file" name="file" type="file" accept="application/pdf" onChange={fileChangeHandler} className={errors.file ? "border-red-500" : ""} />
+                                {errors.file && <p className="text-xs text-red-500 mt-1">{errors.file}</p>}
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit" disabled={loading} className="w-full brand-gradient text-white">
+                            {loading ? (
+                                <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
+                                </>
+                            ) : (
+                                "Save Changes"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+};
 
-export default UpdateProfileDialog
+export default UpdateProfileDialog;

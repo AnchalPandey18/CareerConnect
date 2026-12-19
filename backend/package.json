@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "dev": "nodemon index.js",
-      "start": "node index.js",
+    "start": "node index.js",
+    "db:migrate": "node db/migrate.js up",
+    "db:seed": "node db/migrate.js seed",
+    "db:setup": "node db/migrate.js all",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "",
@@ -19,11 +22,14 @@
     "datauri": "^4.1.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb-memory-server": "^11.2.0",
-    "mongoose": "^9.7.3",
     "multer": "^1.4.5-lts.1",
-    "nodemon": "^3.1.3"
+    "nodemon": "^3.1.3",
+    "pg": "^8.23.1",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

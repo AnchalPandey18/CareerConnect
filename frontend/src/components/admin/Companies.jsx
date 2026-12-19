@@ -1,38 +1,35 @@
-import React, { useEffect, useState } from 'react'
-import Navbar from '../shared/Navbar'
-import { Input } from '../ui/input'
-import { Button } from '../ui/button'
-import CompaniesTable from './CompaniesTable'
-import { useNavigate } from 'react-router-dom'
-import useGetAllCompanies from '@/hooks/useGetAllCompanies'
-import { useDispatch } from 'react-redux'
-import { setSearchCompanyByText } from '@/redux/companySlice'
+import { useState } from "react";
+import Navbar from "../shared/Navbar";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import CompaniesTable from "./CompaniesTable";
+import { useNavigate } from "react-router-dom";
+import useGetAllCompanies from "@/hooks/useGetAllCompanies";
 
 const Companies = () => {
-    useGetAllCompanies();
-    const [input, setInput] = useState("");
+    const { companies, loading } = useGetAllCompanies();
+    const [searchText, setSearchText] = useState("");
     const navigate = useNavigate();
-    const dispatch = useDispatch();
 
-    useEffect(()=>{
-        dispatch(setSearchCompanyByText(input));
-    },[input]);
     return (
-        <div>
+        <div className="min-h-screen bg-background">
             <Navbar />
-            <div className='max-w-6xl mx-auto my-10'>
-                <div className='flex items-center justify-between my-5'>
+            <div className="max-w-6xl mx-auto my-10 px-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between my-5 gap-4">
                     <Input
-                        className="w-fit"
+                        className="sm:max-w-xs"
                         placeholder="Filter by name"
-                        onChange={(e) => setInput(e.target.value)}
+                        value={searchText}
+                        onChange={(e) => setSearchText(e.target.value)}
                     />
-                    <Button onClick={() => navigate("/admin/companies/create")}>New Company</Button>
+                    <Button onClick={() => navigate("/admin/companies/create")}>
+                        New Company
+                    </Button>
                 </div>
-                <CompaniesTable/>
+                <CompaniesTable companies={companies} searchText={searchText} loading={loading} />
             </div>
         </div>
-    )
-}
+    );
+};
 
-export default Companies
+export default Companies;
