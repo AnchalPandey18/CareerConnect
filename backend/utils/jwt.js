@@ -30,18 +30,29 @@ export const signAuthToken = (payload) =>
 export const verifyAuthToken = (token) => jwt.verify(token, getJwtSecret());
 
 /**
+ * Base cookie attributes for HTTP-only JWT authentication.
+ * - Production (Vercel <-> Render cross-origin HTTPS): SameSite=None, Secure=true, HttpOnly=true
+ * - Development (http://localhost): SameSite=Lax, Secure=false, HttpOnly=true
+ */
+const getBaseCookieOptions = () => {
+    const isProduction = process.env.NODE_ENV === "production";
+    return {
+        httpOnly: true,
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
+        path: "/",
+    };
+};
+
+/**
  * Cookie options for HTTP-only JWT authentication.
  */
 export const getCookieOptions = () => {
-    const isProduction = process.env.NODE_ENV === "production";
     const maxAgeMs = Number(process.env.COOKIE_MAX_AGE_MS) || ONE_DAY_MS;
 
     return {
+        ...getBaseCookieOptions(),
         maxAge: maxAgeMs,
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isProduction,
-        path: "/",
     };
 };
 
@@ -49,11 +60,5 @@ export const getCookieOptions = () => {
  * Clear the authentication cookie using matching attributes.
  */
 export const clearAuthCookie = (res) => {
-    const isProduction = process.env.NODE_ENV === "production";
-    res.clearCookie("token", {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isProduction,
-        path: "/",
-    });
+    res.clearCookie("token", getBaseCookieOptions());
 };

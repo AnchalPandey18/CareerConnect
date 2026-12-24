@@ -29,18 +29,59 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 
-const allowedOrigins = [
-    process.env.FRONTEND_URL,
+const normalizeOrigin = (url) => String(url || "").trim().replace(/\/+$/, "");
+
+const envOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
+const allowedOrigins = new Set([
+    ...envOrigins,
     "http://localhost:5173",
     "http://localhost:5174",
-].filter(Boolean);
+]);
 
 app.use(
     cors({
-        origin: allowedOrigins,
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
+                return callback(null, true);
+            }
+            return callback(new AppError("Origin not allowed by CORS.", 403));
+        },
         credentials: true,
     })
 );
+
+// CSRF protection for cookie-authenticated state-changing requests (SameSite=None compatibility)
+app.use((req, res, next) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(req.method) || !req.cookies?.token) {
+        return next();
+    }
+
+    const originHeader = req.get("origin");
+    const refererHeader = req.get("referer");
+    let requestOrigin = originHeader ? normalizeOrigin(originHeader) : "";
+
+    if (!requestOrigin && refererHeader) {
+        try {
+            requestOrigin = new URL(refererHeader).origin;
+        } catch {
+            requestOrigin = "";
+        }
+    }
+
+    const serverOrigin = `${req.protocol}://${req.get("host")}`;
+    if (
+        requestOrigin &&
+        (allowedOrigins.has(requestOrigin) || requestOrigin === serverOrigin)
+    ) {
+        return next();
+    }
+
+    return next(new AppError("Cross-site request blocked.", 403));
+});
 
 // Health check & Swagger docs
 app.get("/api/v1/health", (req, res) => {
